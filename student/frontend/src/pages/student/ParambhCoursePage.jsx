@@ -4,6 +4,7 @@ import { Play, CheckCircle2, Lock, FileText, BrainCircuit, ArrowLeft, BookOpen, 
 import { courseService } from '../../services/courseService';
 import { useStudent } from '../../context/StudentContext';
 import { onSocketReady } from '../../services/socket';
+import NexusQuestGame from '../../components/student/NexusQuestGame';
 import LessonVideoPlayer from '../../components/student/LessonVideoPlayer';
 
 /**
@@ -121,7 +122,7 @@ export default function ParambhCoursePage() {
   const activeModule = modules.find((m) => m.moduleId === activeModuleId) || modules[0];
   const activeLesson = activeModule?.lessons?.find((l) => l.lessonId === activeLessonId) || activeModule?.lessons?.[0];
   // Falls back to the lesson view by itself if the module video is removed meanwhile.
-  const introModule = introModuleId ? modules.find((m) => m.moduleId === introModuleId && m.video) || null : null;
+  const introModule = introModuleId ? modules.find((m) => m.moduleId === introModuleId && m.video && !m.isLocked) || null : null;
   const videoKey = (scope, v) => `${scope}:${v.provider}:${v.videoId || v.externalVideoId || v.uploadedAt || v.fileSize || ''}`;
 
   const handleMarkComplete = async () => {
@@ -218,7 +219,9 @@ export default function ParambhCoursePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* LEFT: Video Player & Lesson Content (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
-            {introModule ? (
+            {activeModule?.isLocked ? (
+              <div className="rounded-2xl border border-[#DFDACB] p-8 bg-[#FAF9F4]"><Lock className="w-8 h-8 mb-2" /><h2 className="font-bold">{activeModule.title} is locked</h2><p>{activeModule.lockReason}</p></div>
+            ) : introModule ? (
               <>
                 <LessonVideoPlayer
                   key={videoKey(`module:${introModule.moduleId}`, introModule.video)}
@@ -365,6 +368,11 @@ export default function ParambhCoursePage() {
             </div>
             </>
             )}
+            {activeModule?.quest && !activeModule.isLocked && <NexusQuestGame
+              key={courseSlug + ':' + activeModule.moduleId}
+              slug={courseContent.slug || courseSlug} moduleId={activeModule.moduleId}
+              completedCount={activeModule.lessons.filter(l => l.completed).length}
+              onPassed={() => { refreshQuietly(); refreshData(); }} />}
           </div>
 
           {/* RIGHT: Module & Lesson Syllabus Accordion (5 cols) */}
@@ -383,7 +391,7 @@ export default function ParambhCoursePage() {
                   >
                     <button
                       type="button"
-                      onClick={() => setActiveModuleId(mod.moduleId)}
+                      onClick={() => { setActiveModuleId(mod.moduleId); setIntroModuleId(null); setActiveLessonId(mod.lessons[0]?.lessonId || null); }}
                       className="w-full flex items-center justify-between p-3.5 text-left bg-[#F2EFE6] hover:bg-[#EDEAE0] transition-colors border-b border-[#DFDACB]/60 student-focus"
                     >
                       <span className="flex items-center gap-1.5 min-w-0">
@@ -475,3 +483,4 @@ export default function ParambhCoursePage() {
     </div>
   );
 }
+

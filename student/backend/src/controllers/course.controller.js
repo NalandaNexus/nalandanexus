@@ -7,6 +7,7 @@ import { LessonProgress } from '../models/LessonProgress.js';
 import { recordActivity } from '../services/progression/engine.service.js';
 import { resolveLessonSubject } from '../services/progression/subject.service.js';
 import { shapeLessonVideoForStudent, shapeModuleVideoForStudent, legacyVideoUrlFor } from '../services/lessonVideo.service.js';
+import { NexusQuest, NexusQuestPass } from '../models/NexusQuest.js';
 import { computeLockState } from '../services/courseGating.service.js';
 
 /**
@@ -56,10 +57,12 @@ export const getEnrolledCourseContent = asyncHandler(async (req, res) => {
   const course = await Course.findById(req.courseId);
   if (!course) throw AppError.notFound('Course not found', 'COURSE_NOT_FOUND');
 
-  const [progressDocs, enrollment, lockState] = await Promise.all([
+  const [progressDocs, enrollment, lockState, quests, questPasses] = await Promise.all([
     LessonProgress.find({ userId: req.user._id, courseId: course._id }),
     Enrollment.findOne({ userId: req.user._id, courseId: course._id }),
     computeLockState(course, req.user._id),
+    NexusQuest.find({ courseId: course._id, status: 'published' }).select('_id moduleId title').lean(),
+    NexusQuestPass.find({ userId: req.user._id, courseId: course._id }).select('questId').lean(),
   ]);
   const completedLessonIds = new Set(progressDocs.filter((p) => p.completed).map((p) => p.lessonId));
 
@@ -76,7 +79,8 @@ export const getEnrolledCourseContent = asyncHandler(async (req, res) => {
       description: m.description || '',
       // The module's own published video, or null. Not a lesson: it carries
       // no completion and awards nothing.
-      video: await shapeModuleVideoForStudent(m),
+      video: lockState.modules[m.moduleId]?.questBlocked ? null : await shapeModuleVideoForStudent(m),
+      quest: quests.some(q => q.moduleId === m.moduleId) ? { title: quests.find(q => q.moduleId === m.moduleId).title, passed: questPasses.some(p => p.questId === quests.find(q => q.moduleId === m.moduleId)._id) } : null,
       // The mandatory-progression gate (see courseGating.service.js) - a
       // module has no lock output at all before this; computeLockState
       // covers every module on the course, so these always resolve.
@@ -101,12 +105,12 @@ export const getEnrolledCourseContent = asyncHandler(async (req, res) => {
           // `video` is the lesson's published video (or null); `videoUrl` is a
           // legacy directly-hosted file, never PRARAMBH's retired fixed one.
           // A draft, or an upload not yet verified, is never sent.
-          ...(await shapeLessonVideoForStudent(l)),
+          ...(lockState.modules[m.moduleId]?.questBlocked ? { video: null, videoUrl: null } : await shapeLessonVideoForStudent(l)),
           // The teaching material. A lesson used to be a title, a duration and
           // a video URL, so a course with no video was a list of headings -
           // which is exactly what GARUD and YODDHA would have been.
           summary: l.summary,
-          content: l.content,
+          content: lockState.modules[m.moduleId]?.questBlocked ? null : l.content,
           subject: l.subject,
           // Computed (module gate, previous-lesson gate, manual override),
           // not the static flag alone - see courseGating.service.js. The
@@ -261,3 +265,4 @@ export async function resolveCourseIdFromLessonParam(req) {
   const course = await Course.findOne({ 'modules.lessons.lessonId': req.params.lessonId });
   return course?._id || null;
 }
+

@@ -1,0 +1,13 @@
+const assert = require("node:assert/strict");
+require("../dist/quests.js");
+const N = global.NexusQuests;
+const q = N.validate(N.seed);
+assert.equal(q.questions.length, 5);
+assert.equal(q.pass, 80);
+assert.throws(() => N.validate({...q, questions: []}), /five questions/);
+assert.throws(() => N.validate({...q, video: "javascript:alert(1)"}), /HTTPS YouTube URL/);
+assert.throws(() => N.validate({...q, xp: -1}), /passing score or XP/);
+assert.equal(N.state({...q, status:"Published", date:"2099-01-01"}),"Scheduled");
+assert.equal(N.state({...q, status:"Draft"}),"Draft");
+assert.equal(N.state({...q, status:"Archived"}),"Archived");
+console.log("PASS: template schema, invalid import rejection and release status");

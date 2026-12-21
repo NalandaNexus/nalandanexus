@@ -1,3 +1,4 @@
+import * as nexusQuest from '../controllers/nexusQuest.controller.js';
 import { Router } from 'express';
 import * as internalController from '../controllers/internal.controller.js';
 import * as eligibilityController from '../controllers/eligibilityAdmin.controller.js';
@@ -77,6 +78,8 @@ import {
 // student/teacher/admin session, by design.
 const router = Router();
 router.use(requireInternalServiceKey);
+router.get('/nexus-quests/:slug', nexusQuest.adminList);
+router.put('/nexus-quests/:slug/:moduleId', nexusQuest.adminSave);
 
 // Module and lesson videos (YouTube, Google Drive, uploaded files). Modules
 // and lessons live only here, so the Admin and Teacher portals manage their
@@ -245,3 +248,4 @@ router.post('/students/lookup', validate(lookupStudentSchema), internalControlle
 router.post('/portal-students/resync', validate(resyncPortalStudentsSchema), internalController.resyncPortalStudents);
 
 export default router;
+

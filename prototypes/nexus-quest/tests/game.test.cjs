@@ -1,0 +1,12 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const make=()=>({style:{},classList:{add(){},toggle(){}},children:[],hidden:true,append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x;this.firstElementChild=x[0]},addEventListener(){},focus(){},setAttribute(){},getContext(){return{} }});
+const elements=new Map();const store=new Map();
+const sandbox={document:{getElementById(id){if(!elements.has(id))elements.set(id,make());return elements.get(id)},querySelectorAll(){return[]},createElement:make},localStorage:{setItem(k,v){store.set(k,v)},getItem(k){return store.get(k)}},window:{addEventListener(){}},requestAnimationFrame(){},console,Math,JSON,Array,Set};
+vm.createContext(sandbox);vm.runInContext(fs.readFileSync("dist/game.js","utf8"),sandbox);
+const run=s=>vm.runInContext(s,sandbox);run('restart(); for(let i=0;i<5;i++){openQuest(i);answer(0);$("continue").onclick()}');
+assert.equal(run('snapshot().score'),20);assert.equal(run('snapshot().nextModuleUnlocked'),false);assert.equal(run('snapshot().xp'),0);
+run('restart(); for(let i=0;i<5;i++){openQuest(i);answer(i===4?0:quests[i].answer);$("continue").onclick()}');
+assert.equal(run('snapshot().score'),80);assert.equal(run('snapshot().nextModuleUnlocked'),true);assert.equal(run('snapshot().xp'),100);
+run('restart(); for(let i=0;i<5;i++){openQuest(i);answer(quests[i].answer);$("continue").onclick()}');
+assert.equal(run('snapshot().score'),100);assert.equal(run('snapshot().xp'),100);assert.equal(run('snapshot().earned'),true);
+console.log("PASS: failed quest locks lesson; 80% unlocks; replay does not duplicate XP");

@@ -29,6 +29,7 @@ const BatchesPage = lazy(() => import('./pages/BatchesPage'));
 const CouponsPage = lazy(() => import('./pages/CouponsPage'));
 const CourseContentPage = lazy(() => import('./pages/CourseContentPage'));
 const CourseSubjectsPage = lazy(() => import('./pages/CourseSubjectsPage'));
+const NexusQuestPage = lazy(() => import('./pages/NexusQuestPage'));
 const LessonVideosPage = lazy(() => import('./pages/LessonVideosPage'));
 const ProgressionPage = lazy(() => import('./pages/ProgressionPage'));
 const StageEligibilityPage = lazy(() => import('./pages/StageEligibilityPage'));
@@ -143,6 +144,7 @@ export default function App() {
                 <Route path="coupons" element={<CouponsPage />} />
                 <Route path="course-content" element={<CourseContentPage />} />
                 <Route path="course-subjects" element={<CourseSubjectsPage />} />
+                <Route path="nexus-quests" element={<NexusQuestPage />} />
                 <Route path="lesson-videos" element={<LessonVideosPage />} />
                 <Route path="progression" element={<ProgressionPage />} />
                 <Route path="stage-eligibility" element={<StageEligibilityPage />} />
@@ -166,3 +168,4 @@ export default function App() {
     </ErrorBoundary>
   );
 }
+

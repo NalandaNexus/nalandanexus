@@ -199,6 +199,12 @@ async function request(path, { method = 'GET', body, query, isFormData = false, 
 }
 
 export const adminApi = {
+  async getNexusQuests(slug) {
+    return (await request('/nexus-quests/' + encodeURIComponent(slug))).data;
+  },
+  async saveNexusQuest(slug, moduleId, body) {
+    return (await request('/nexus-quests/' + encodeURIComponent(slug) + '/' + encodeURIComponent(moduleId), { method: 'PUT', body })).data;
+  },
   // ── Auth ──────────────────────────────────────────────────────────────
   async login({ email, password }) {
     // The session arrives as an httpOnly cookie on this response; nothing to store.
@@ -881,3 +887,4 @@ export const adminApi = {
 };
 
 export default adminApi;
+
