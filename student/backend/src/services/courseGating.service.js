@@ -1,3 +1,5 @@
+import { questBarriers } from './questRules.js';
+import { NexusQuest, NexusQuestPass } from '../models/NexusQuest.js';
 import { Task } from '../models/Task.js';
 import { Quiz } from '../models/Quiz.js';
 import { TaskSubmission } from '../models/TaskSubmission.js';
@@ -93,7 +95,7 @@ export async function computeLockState(course, userId) {
   const modulesSorted = [...(course.modules || [])].sort((a, b) => a.order - b.order);
   const moduleIds = modulesSorted.map((m) => m.moduleId);
 
-  const [tasks, quizzes, progressDocs] = await Promise.all([
+  const [tasks, quizzes, progressDocs, quests, passes] = await Promise.all([
     moduleIds.length
       ? Task.find({ courseId: course._id, moduleId: { $in: moduleIds }, isPublished: { $ne: false } })
           .select('taskId moduleId title')
@@ -105,6 +107,8 @@ export async function computeLockState(course, userId) {
           .lean()
       : [],
     LessonProgress.find({ userId, courseId: course._id, completed: true }).select('lessonId').lean(),
+    NexusQuest.find({ courseId: course._id, status: 'published' }).select('_id moduleId title').lean(),
+    NexusQuestPass.find({ userId, courseId: course._id }).select('questId').lean(),
   ]);
 
   const [submissions, attempts] = await Promise.all([
@@ -132,20 +136,24 @@ export async function computeLockState(course, userId) {
   const tasksByModule = groupBy(tasks, 'moduleId');
   const quizzesByModule = groupBy(quizzes, 'moduleId');
 
+  const barriers = questBarriers(modulesSorted, quests, passes);
   const modules = {};
   const lessons = {};
   let previousReq = null; // the PRECEDING module's own requirement check, used to decide THIS module's lock
 
   modulesSorted.forEach((mod, j) => {
+    const priorQuest = barriers.get(mod.moduleId);
     const req = moduleRequirement(tasksByModule, quizzesByModule, completedTaskIds, bestScoreByQuiz, mod.moduleId);
     const moduleGated = gatingEnabledFor(course, mod);
-    const moduleLocked = Boolean(moduleGated && j > 0 && previousReq && !previousReq.satisfied);
+    const ordinaryLock = Boolean(moduleGated && j > 0 && previousReq && !previousReq.satisfied);
+    const moduleLocked = Boolean(priorQuest || ordinaryLock);
 
     modules[mod.moduleId] = {
       locked: moduleLocked,
-      reason: moduleLocked ? describeModuleLockReason(modulesSorted[j - 1], previousReq) : null,
-      missingTasks: moduleLocked ? previousReq.missingTasks : [],
-      missingQuizzes: moduleLocked ? previousReq.missingQuizzes : [],
+      reason: priorQuest ? `Pass the "${priorQuest.title}" quest first.` : ordinaryLock ? describeModuleLockReason(modulesSorted[j - 1], previousReq) : null,
+      ...(priorQuest ? { questBlocked: true } : {}),
+      missingTasks: ordinaryLock ? previousReq.missingTasks : [],
+      missingQuizzes: ordinaryLock ? previousReq.missingQuizzes : [],
     };
 
     const lessonsSorted = [...(mod.lessons || [])].sort((a, b) => a.order - b.order);
@@ -237,3 +245,4 @@ export async function dryRunImpact(course) {
 }
 
 export default { computeLockState, dryRunImpact };
+

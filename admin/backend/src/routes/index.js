@@ -1,3 +1,4 @@
+import nexusQuestRoutes from './nexusQuest.routes.js';
 import { Router } from 'express';
 import authRoutes from './auth.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
@@ -44,6 +45,7 @@ router.use('/course-content', courseSubjectRoutes);
 // YouTube videos on lessons - also proxied to the student service, which owns
 // lessons and validates every link.
 router.use('/lesson-videos', lessonVideoRoutes);
+router.use('/nexus-quests', nexusQuestRoutes);
 // Module/lesson structure (rename, reorder, add, edit, remove) on any
 // course - a separate concern from the video on one lesson/module, and from
 // the subject tagging at /course-content.
@@ -63,3 +65,4 @@ router.use('/system-health', systemHealthRoutes);
 router.use('/academics', academicsRoutes);
 
 export default router;
+

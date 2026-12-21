@@ -57,8 +57,8 @@ function applyStreak(profile) {
  * course-scoped, so every XP-earning event must record which course it
  * belongs to (see XPEvent.courseId / leaderboard.service.js).
  */
-export async function awardXp(userId, { amount, source, refId, courseId, subjectCode = null, stageCode = null, eventKey = null }) {
-  const profile = await StudentProfile.findOne({ userId });
+export async function awardXp(userId, { amount, source, refId, courseId, subjectCode = null, stageCode = null, eventKey = null, session = null }) {
+  const profile = await StudentProfile.findOne({ userId }).session(session);
   if (!profile) return null;
 
   if (amount > 0) {
@@ -68,20 +68,22 @@ export async function awardXp(userId, { amount, source, refId, courseId, subject
     // subjectCode/stageCode/eventKey are carried through for the progression
     // engine, which needs XP broken down per subject and reconcilable against
     // its own event ledger. Null for awards made before that engine existed.
-    await XPEvent.create({ userId, courseId, amount, source, refId, subjectCode, stageCode, eventKey });
+    await XPEvent.create([{ userId, courseId, amount, source, refId, subjectCode, stageCode, eventKey }], { session });
   }
 
   applyStreak(profile);
-  await profile.save();
+  await profile.save({ session });
 
   if (amount > 0) {
-    const notification = await Notification.create({
+    const [notification] = await Notification.create([{
       userId,
       title: `You earned +${amount} points`,
       description: describeSource(source),
       type: 'points',
       link: '/student/dashboard',
-    });
+    }], { session });
+    // Transactional callers must not broadcast uncommitted data.
+    if (session) return profile;
 
     // Best-effort real-time push; sockets are optional infra and must never
     // break the XP award itself if unavailable.
@@ -132,3 +134,4 @@ export async function recalculateAverages(profile, { quizScore, taskScore } = {}
   }
   return profile;
 }
+

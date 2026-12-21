@@ -1,3 +1,4 @@
+import * as nexusQuest from '../controllers/nexusQuest.controller.js';
 import { Router } from 'express';
 import * as courseController from '../controllers/course.controller.js';
 import * as reviewController from '../controllers/review.controller.js';
@@ -14,6 +15,9 @@ import {
 const router = Router();
 
 router.use(authenticate, requireRole('student'));
+
+router.get('/:slug/modules/:moduleId/quest', requireEnrollment(resolveCourseIdFromSlugParam), nexusQuest.studentGet);
+router.post('/:slug/modules/:moduleId/quest', requireEnrollment(resolveCourseIdFromSlugParam), nexusQuest.studentSubmit);
 
 router.get('/', courseController.getMyCourses);
 
@@ -50,3 +54,4 @@ router
   .delete(requireEnrollment(resolveCourseIdFromSlugParam), reviewController.deleteReview);
 
 export default router;
+
