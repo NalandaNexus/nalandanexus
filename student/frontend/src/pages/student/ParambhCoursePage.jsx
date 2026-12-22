@@ -215,6 +215,12 @@ export default function ParambhCoursePage() {
           </div>
         </div>
 
+        {(courseContent.slug || courseSlug) === 'prarambh' && (
+          <Link to="/student/parambh/awakening" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#182d48] border border-[#C99A2E] p-5 text-white">
+            <div><p className="text-xs font-bold text-[#E8BE66]">MODULE 0 · INTRODUCTORY QUEST</p><h2 className="text-xl font-bold mt-1">The Awakening Quest</h2><p className="text-sm text-slate-200 mt-1">40 challenges · 6 realms · 100 completion XP</p></div>
+            <span className="rounded-xl px-4 py-3 bg-[#E8BE66] font-bold text-[#182d48]">Play / Resume</span>
+          </Link>
+        )}
         {/* Split Learning Environment: Video Player (Left) + Module Syllabus (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* LEFT: Video Player & Lesson Content (7 cols) */}
@@ -483,4 +489,5 @@ export default function ParambhCoursePage() {
     </div>
   );
 }
+
 

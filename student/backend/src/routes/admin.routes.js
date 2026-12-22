@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as adminController from '../controllers/admin.controller.js';
+import { adminSummary as awakeningSummary } from '../controllers/awakening.controller.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { requireRole } from '../middleware/authorize.js';
 import { validate } from '../middleware/validate.js';
@@ -18,6 +19,8 @@ const router = Router();
 // DB-backed role; there is no client-supplied way to escalate into this group
 // (see backend/src/services/auth.service.js registerStudent - always 'student').
 router.use(authenticate, requireRole('teacher', 'admin', 'super_admin'));
+
+router.get('/awakening/summary', requireRole('admin', 'super_admin'), awakeningSummary);
 
 router.get('/announcements', adminController.listAllAnnouncements);
 router.post('/announcements', validate(createAnnouncementSchema), adminController.createAnnouncement);
@@ -39,3 +42,4 @@ router.patch('/live-classes/:id', validate(updateLiveClassSchema), adminControll
 router.delete('/live-classes/:id', adminController.deleteLiveClass);
 
 export default router;
+

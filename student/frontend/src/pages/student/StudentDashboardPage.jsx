@@ -20,7 +20,7 @@ import { useProgression } from '../../hooks/useProgression';
 
 export default function StudentDashboardPage() {
   const navigate = useNavigate();
-  const { student, hasCompletedOnboarding, isLoadingDashboard, dashboardError, refreshData } = useStudent();
+  const { student, hasCompletedOnboarding, isLoadingDashboard, dashboardError, refreshData, courses } = useStudent();
   // Refreshes itself when the server reports a progression change, so the card
   // reflects what the backend computed rather than a locally-guessed total.
   const { progression, isLoading: isLoadingProgression } = useProgression();
@@ -87,6 +87,13 @@ export default function StudentDashboardPage() {
         />
 
         {/* Section 2: Continue where you left off */}
+        {courses?.some(c => c.slug === 'prarambh' || c.id === 'prarambh') && (
+          <button type="button" onClick={() => navigate('/student/parambh/awakening')} className="w-full text-left rounded-2xl bg-[#182d48] text-white border border-[#C99A2E] p-5">
+            <span className="block text-xs font-bold tracking-wide text-[#E8BE66]">PRARAMBH · MODULE 0</span>
+            <span className="block text-xl font-bold mt-1">The Awakening Quest</span>
+            <span className="block text-sm mt-1">Explore 40 challenges · Play or resume your adventure</span>
+          </button>
+        )}
         <ContinueCard />
 
         {/* Section 2: Due today / this week */}
@@ -115,3 +122,4 @@ export default function StudentDashboardPage() {
     </div>
   );
 }
+

@@ -30,6 +30,7 @@ const PurchasePage = lazy(() => import('./pages/student/PurchasePage'));
 const CompleteProfilePage = lazy(() => import('./pages/student/CompleteProfilePage'));
 const StudentDashboardPage = lazy(() => import('./pages/student/StudentDashboardPage'));
 const ParambhCoursePage = lazy(() => import('./pages/student/ParambhCoursePage'));
+const AwakeningQuestPage = lazy(() => import('./pages/student/AwakeningQuestPage'));
 const TaskDetailPage = lazy(() => import('./pages/student/TaskDetailPage'));
 const QuizRunnerPage = lazy(() => import('./pages/student/QuizRunnerPage'));
 const NotesPage = lazy(() => import('./pages/student/NotesPage'));
@@ -240,6 +241,7 @@ export default function App() {
                   <Route element={<EnrollmentGate />}>
                     <Route path="dashboard" element={<StudentDashboardPage />} />
                     <Route path="parambh" element={<ParambhCoursePage />} />
+                    <Route path="parambh/awakening" element={<AwakeningQuestPage />} />
                     <Route path="parambh/tasks/:taskId" element={<TaskDetailPage />} />
                     <Route path="parambh/quizzes/:quizId" element={<QuizRunnerPage />} />
                     {/* The same screens for any stage the student may enter.
@@ -277,3 +279,4 @@ export default function App() {
     </ErrorBoundary>
   );
 }
+
