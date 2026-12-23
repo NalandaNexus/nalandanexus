@@ -35,7 +35,7 @@ export default function AwakeningQuestPage(){
    <section className="border border-[#75623c] rounded-3xl p-5 sm:p-9 relative overflow-hidden bg-gradient-to-br from-[#172b42] via-[#263e51] to-[#0f1a2c]">
     <div className="relative z-10 max-w-3xl"><p className="font-bold text-[#f3cf83] text-xs tracking-widest">NALANDA NEXUS · PRARAMBH · MODULE 0</p>
     <h1 className="text-4xl sm:text-6xl font-serif font-bold leading-tight mt-3">The Awakening <span className="text-[#f0cc7d]">Quest</span></h1>
-    <p className="text-slate-200 mt-3 max-w-xl">Six realms. Forty challenges each week. Practise and compare your first-attempt accuracy over time. No pass or fail.</p>
+    <p className="text-slate-200 mt-3 max-w-xl">Six realms. Forty challenges each week. Discover new weekly questions and compare your first-attempt accuracy over time. No pass or fail.</p>
     <div className="flex flex-wrap gap-3 mt-4 text-sm text-[#ecd297]"><span>◈ 40 challenges</span><span>✦ 100 LMS XP each week</span><span>♜ 7 badges</span></div></div>
     <motion.span aria-hidden="true" animate={reduced?{}:{y:[0,-8,0]}} transition={{repeat:Infinity,duration:3}} className="hidden sm:block absolute right-8 bottom-4 text-7xl opacity-80">🏯</motion.span>
    </section>
@@ -43,7 +43,7 @@ export default function AwakeningQuestPage(){
    {!state&&!error&&<p role="status">Loading your adventure…</p>}
    {state&&<>
       <div className="flex flex-wrap justify-between items-center gap-3 rounded-xl border border-[#435775] bg-[#16263d] p-4">
-        <div><p className="text-xs text-[#ecd297] font-semibold">WEEK OF {state.weekStart}</p><p className="font-bold">{summary.complete?'This week is complete':'This week’s assessment is open'}</p><p className="text-sm text-slate-300">Next assessment: {new Date(state.nextAvailableAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})} IST</p></div>
+        <div><p className="text-xs text-[#ecd297] font-semibold">WEEK OF {state.weekStart}{state.form?.season===1?' · SET '+state.form.form+'/12'+(state.form.cycle>1?' · REVIEW CYCLE':''):''}</p><p className="font-bold">{summary.complete?'This week is complete':'This week’s assessment is open'}</p><p className="text-sm text-slate-300">Next assessment: {new Date(state.nextAvailableAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})} IST</p></div>
         <button className={secondary} disabled={busy} onClick={load}>Refresh status</button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
@@ -73,7 +73,7 @@ export default function AwakeningQuestPage(){
         </div>
         <div className="mt-5 space-y-3">{progress.skills.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-2"><span>{r.skill}</span><span className="font-semibold">{r.percent}% · {r.changeFromPrevious===null?'First result':(r.changeFromPrevious>0?'+':'')+r.changeFromPrevious+' pp vs prior'}</span></div>)}</div>
         <div className="overflow-x-auto mt-5"><table className="w-full text-sm text-left"><thead><tr><th className="py-2">Week beginning</th><th>First-attempt accuracy</th></tr></thead><tbody>{state.history.map(h=><tr key={h.weekStart} className="border-t border-[#435775]"><td className="py-3">{h.weekStart}</td><td><div className="flex items-center gap-2"><div className="w-24 sm:w-40 h-2 rounded bg-[#34465e] overflow-hidden"><div className="h-full bg-[#74c9b3]" style={{width:h.percent+'%'}}/></div><span>{h.correct}/{h.total} · {h.percent}%</span></div></td></tr>)}</tbody></table></div>
-        <p className="text-xs text-slate-300 mt-3">pp = percentage points. Repeated questions can improve through familiarity; results indicate practice progress, not a validated measure of intelligence.</p>
+        <p className="text-xs text-slate-300 mt-3">pp = percentage points. Weekly forms use the same skill and difficulty blueprint. Scores can vary with question difficulty, practice and familiarity; results are practice indicators, not a validated measure of intelligence.</p>
       </section>}
       {state.count>0&&<section className="p-5 sm:p-7 rounded-2xl bg-[#16263d] border border-[#435775]"><h2 className="text-xl font-bold">Your discovery profile</h2><p className="text-slate-300 text-sm mt-2">First-attempt accuracy in the questions completed, not a measure of intelligence. Game skill XP is separate from LMS completion XP.</p>
        <div className="space-y-4 mt-4">{summary.scores.map(r=><div key={r.id}><div className="flex justify-between text-sm"><span>{r.skill}</span><b>{r.answered?r.correct+'/'+r.answered:'Not started'}</b></div><div className="h-2 bg-[#33445b] rounded-full overflow-hidden mt-1"><div style={{width:(r.percent||0)+'%'}} className="h-full bg-[#74c9b3]"/></div><p className="text-xs text-slate-300 mt-1">{r.answered}/{r.total} completed · {r.hints} hints · {r.retries} retries</p></div>)}</div>

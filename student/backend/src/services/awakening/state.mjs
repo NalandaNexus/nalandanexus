@@ -1,4 +1,4 @@
-import { bank, realms } from './bank.mjs';
+import { formForWeek, formInfo, realms } from './bank.mjs';
 import { nextQuestion, summarize, record } from './engine.mjs';
 
 export function publicState(state) {
@@ -6,7 +6,7 @@ export function publicState(state) {
   const pending = state.pending || {};
   const summary = summarize(state);
   return {
-    revision: state.revision, count: state.records.length,
+    form: formInfo(state.weekStart), revision: state.revision, count: state.records.length,
     realms: realms.map(r => ({...r, done: state.records.filter(x => x.domain === r.id).length})),
     summary, completedAt: state.completedAt || null,
     question: q ? {id:q.id, domain:q.domain, tier:q.tier, prompt:q.prompt, options:q.options,
@@ -46,6 +46,7 @@ export function transition(state, action) {
   next.feedback = {kind:q.answer===null?'reflection':pending.attempts.at(-1)===q.answer?'correct':'incorrect',
     text:q.answer===null?'Preference recorded.':q.explanation,
     answer:q.answer===null?null:q.options[q.answer]};
-  if (next.records.length===bank.length) next.completedAt = new Date();
+  if (next.records.length===formForWeek(state.weekStart).length) next.completedAt = new Date();
   return next;
 }
+

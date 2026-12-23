@@ -1,3 +1,4 @@
+import {weeklyForms,seasonWeek,SEASON_WEEKS} from './season.mjs';
 export const realms = [
 { id:'english',name:'Language Grove',skill:'English',icon:'📜',badge:'Word Warrior',color:'#66d9bd',desc:'Restore the lost words',count:8},
 { id:'computer',name:'Digital Citadel',skill:'Computer',icon:'⚙️',badge:'Digital Explorer',color:'#69b9ff',desc:'Power up the ancient machine',count:8},
@@ -61,3 +62,18 @@ add('reflection',[
 [0,'When you get something wrong, which support would help most?',['Explain why','Try a similar challenge','See a worked example','Discuss with a teacher','Prefer not to say'],null,'','Your preference can change over time.']
 ]);
 export {bank};
+
+
+// Calendar-based assignment leaves every legacy and current-week attempt intact.
+// After 12 weeks the published forms cycle until the next season is added.
+// Never modify released questions: recorded choices reference stable option indices.
+export function formForWeek(week){
+ const index=seasonWeek(week);
+ return index===null?bank:weeklyForms[index%SEASON_WEEKS];
+}
+export function formInfo(week){
+ const index=seasonWeek(week);
+ return index===null?{season:0,form:0,cycle:0}:{season:1,form:index%SEASON_WEEKS+1,cycle:Math.floor(index/SEASON_WEEKS)+1};
+}
+const questionIndex=new Map([...bank,...weeklyForms.flat()].map(q=>[q.id,q]));
+export const questionById=id=>questionIndex.get(id);
