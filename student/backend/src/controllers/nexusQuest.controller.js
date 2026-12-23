@@ -10,7 +10,7 @@ import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { computeLockState } from '../services/courseGating.service.js';
-import { awardXp } from '../services/xp.service.js';
+import { awardXp, publishCommittedXp } from '../services/xp.service.js';
 import { rebuildSnapshot } from '../services/progression/engine.service.js';
 import { normalizeQuest, gradeQuest, studentQuest, prerequisitesDone } from '../services/questRules.js';
 
@@ -120,7 +120,9 @@ export const studentSubmit = asyncHandler(async (req, res) => {
     // A concurrent winner may cause an _id collision rather than a retry.
     if (e.code !== 11000 || !(saved = await NexusQuestPass.findById(id))) throw e;
   } finally { await session.endSession(); }
+  await publishCommittedXp(course._id,userId);
   // Snapshot is derived; the committed award must never be repeated if rebuild fails.
   try { await rebuildSnapshot(userId); } catch (e) { console.error('Quest progression refresh failed:', e.message); }
   return sendSuccess(res, { data: resultOf(saved) });
 });
+

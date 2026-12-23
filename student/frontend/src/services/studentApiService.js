@@ -120,8 +120,8 @@ export const studentApiService = {
     await apiClient.patch('/student/notifications/read-all');
   },
 
-  async getLeaderboard(courseSlug, period = 'thisWeek') {
-    const res = await apiClient.get(`/leaderboard/${courseSlug}?period=${period}`);
+  async getLeaderboard(courseSlug, period = 'thisWeek', page = 1) {
+    const res = await apiClient.get(`/leaderboard/${encodeURIComponent(courseSlug)}?period=${period}&page=${page}`);
     return res.data;
   },
 
@@ -202,3 +202,4 @@ export const studentApiService = {
     await apiClient.patch(`/student/announcements/${id}/read`);
   },
 };
+

@@ -30,6 +30,10 @@ const studentProfileSchema = new Schema(
 
     badges: [{ type: String }], // simple rule-based achievement slugs, e.g. "first-course", "quiz-master"
 
+    // Private, server-written weekly discovery snapshot. Independent of mastery
+    // scores and stage eligibility; original attempts remain authoritative.
+    awakening: { type: Schema.Types.Mixed, default: undefined },
+
     hasCompletedOnboarding: { type: Boolean, default: false },
 
     // --- the profile a course requires -----------------------------------------
@@ -195,3 +199,4 @@ studentProfileSchema.pre('save', function guardEnrollmentNumber(next) {
 });
 
 export const StudentProfile = mongoose.model('StudentProfile', studentProfileSchema);
+

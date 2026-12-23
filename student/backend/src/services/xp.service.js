@@ -4,6 +4,16 @@ import { Notification } from '../models/Notification.js';
 
 const XP_PER_LEVEL = 500;
 
+// The existing frontend treats leaderboard.updated as an invalidation and
+// reloads its selected course/period. Emit only after commit; no private data.
+export async function publishCommittedXp(courseId, userId) {
+  try {
+    const { emitLeaderboardUpdated, emitToUser } = await import('../sockets/index.js');
+    emitLeaderboardUpdated(courseId, 'thisWeek', []);
+    if(userId)emitToUser(userId,'xp.updated',{courseId:String(courseId)});
+  } catch { /* optional realtime transport */ }
+}
+
 export function levelForXp(xp) {
   return Math.floor(xp / XP_PER_LEVEL) + 1;
 }
@@ -88,16 +98,11 @@ export async function awardXp(userId, { amount, source, refId, courseId, subject
     // Best-effort real-time push; sockets are optional infra and must never
     // break the XP award itself if unavailable.
     try {
-      const { emitNotificationCreated, emitLeaderboardUpdated } = await import('../sockets/index.js');
+      const { emitNotificationCreated } = await import('../sockets/index.js');
       emitNotificationCreated(userId, notification);
 
-      // Earning points can move this course's "This Week" leaderboard, so
-      // push a fresh snapshot to every student enrolled in THIS course
-      // (never a global broadcast - see leaderboard.service.js's
-      // course-isolation rule) instead of relying on a manual refresh.
-      const { getLeaderboard } = await import('./leaderboard.service.js');
-      const { entries } = await getLeaderboard({ courseId, period: 'thisWeek', limit: 20 });
-      emitLeaderboardUpdated(courseId, 'thisWeek', entries);
+      // Invalidate every period for this course, never broadcast globally.
+      await publishCommittedXp(courseId,userId);
     } catch {
       // socket layer not initialized (e.g. in tests) - ignore
     }
@@ -134,4 +139,5 @@ export async function recalculateAverages(profile, { quizScore, taskScore } = {}
   }
   return profile;
 }
+
 

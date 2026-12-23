@@ -2,14 +2,18 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Trophy, Flame } from 'lucide-react';
 import { useStudent } from '../../context/StudentContext';
+import { studentApiService } from '../../services/studentApiService';
 import ErrorState from '../../components/common/ErrorState';
 import { TableSkeleton } from '../../components/common/Skeletons';
 
 export default function LeaderboardPage() {
-  const { student, course, courses, getLeaderboard, leaderboardVersion, isLoadingDashboard } = useStudent();
+  const { course, courses, leaderboardVersion, isLoadingDashboard } = useStudent();
   const [period, setPeriod] = useState('thisWeek'); // 'thisWeek' | 'thisMonth' | 'allTime'
   const [courseSlug, setCourseSlug] = useState(course?.id || '');
   const [leaderboard, setLeaderboard] = useState([]);
+  const [page,setPage]=useState(1);
+  const [total,setTotal]=useState(0);
+  const [myEntry,setMyEntry]=useState(null);
   // Starts false, not true. It used to start true while the effect below
   // returned early whenever there was no course slug yet - so a student with
   // no course sat on "Loading leaderboard…" permanently, with nothing in
@@ -23,17 +27,20 @@ export default function LeaderboardPage() {
     if (!courseSlug && course?.id) setCourseSlug(course.id);
   }, [course, courseSlug]);
 
-  const userPoints = student?.points ?? 0;
-  const myEntry = leaderboard.find((e) => e.isCurrentUser);
+  const userPoints = myEntry?.points ?? 0;
 
   useEffect(() => {
     if (!courseSlug) return undefined;
     let cancelled = false;
     setIsLoading(true);
     setError(null);
-    getLeaderboard(period, courseSlug)
-      .then((entries) => {
-        if (!cancelled) setLeaderboard(entries);
+    studentApiService.getLeaderboard(courseSlug,period,page)
+      .then((data) => {
+        if (!cancelled) {
+          setLeaderboard(data.entries);setTotal(data.total??data.entries.length);setMyEntry(data.currentUserEntry);
+          const max=Math.max(1,Math.ceil((data.total??data.entries.length)/20));
+          if(page>max)setPage(max);
+        }
       })
       // Without this, a failed request rejected into nothing: an unhandled
       // promise rejection in the console, and - because `.finally` still
@@ -50,7 +57,15 @@ export default function LeaderboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [period, courseSlug, getLeaderboard, leaderboardVersion, reloadKey]);
+  }, [period, courseSlug, page, leaderboardVersion, reloadKey]);
+  // Recover from a missed socket event or a sleeping tab.
+  useEffect(()=>{
+    const refresh=()=>setReloadKey(k=>k+1);
+    const onVisible=()=>{if(document.visibilityState==='visible')refresh();};
+    const timer=setInterval(onVisible,60000);
+    document.addEventListener('visibilitychange',onVisible);
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',onVisible);};
+  },[]);
 
   const retry = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -69,7 +84,7 @@ export default function LeaderboardPage() {
             Nalanda Nexus Peer Leaderboard
           </h1>
           <p className="text-xs text-[#2B2B28]/70 mt-0.5">
-            Consistency, task completion, and quiz accuracy earn points toward semester recognition.
+            All active students in your course are ranked by recorded XP. Weekly Awakening completion counts toward your standings.
           </p>
         </div>
 
@@ -81,7 +96,7 @@ export default function LeaderboardPage() {
             <select
               id="leaderboard-course"
               value={courseSlug}
-              onChange={(e) => setCourseSlug(e.target.value)}
+              onChange={(e) => {setCourseSlug(e.target.value);setPage(1);setMyEntry(null);}}
               className="text-xs font-semibold bg-[#FAF9F4] border border-[#DFDACB] rounded-lg px-2.5 py-1.5 text-[#22355E] focus:outline-none focus:ring-2 focus:ring-[#22355E]"
             >
               {courses.map((c) => (
@@ -101,10 +116,10 @@ export default function LeaderboardPage() {
             </div>
             <div>
               <h3 className="font-heading font-bold text-sm text-[#22355E]">
-                Your Current Score: <span className="font-data text-[#AB5236]">{userPoints} pts</span>
+                Your score for this period: <span className="font-data text-[#AB5236]">{userPoints} pts</span>
               </h3>
               <p className="text-xs text-[#2B2B28]/70">
-                {myEntry ? `Ranked #${myEntry.rank} in this period.` : 'Complete a lesson, task, or quiz to appear on the leaderboard.'}
+                {myEntry ? `Ranked #${myEntry.rank} in this period.` : 'Complete a lesson, task, quiz or weekly Awakening to earn points.'}
               </p>
             </div>
           </div>
@@ -114,7 +129,7 @@ export default function LeaderboardPage() {
               <button
                 key={p}
                 type="button"
-                onClick={() => setPeriod(p)}
+                onClick={() => {setPeriod(p);setPage(1);setMyEntry(null);}}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg capitalize transition-colors student-focus ${
                   period === p
                     ? 'bg-[#22355E] text-white font-bold'
@@ -197,7 +212,17 @@ export default function LeaderboardPage() {
             ))}
           </div>
         )}
+        {!error && courseSlug && total>0 && (
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <p className="text-sm text-[#22355E]">{(page-1)*20+1}–{Math.min(page*20,total)} of {total} enrolled students</p>
+            <div className="flex gap-2">
+              <button type="button" disabled={page===1||isLoading} onClick={()=>setPage(p=>p-1)} className="px-4 py-3 rounded-lg bg-[#22355E] text-white disabled:opacity-40">Previous</button>
+              <button type="button" disabled={page*20>=total||isLoading} onClick={()=>setPage(p=>p+1)} className="px-4 py-3 rounded-lg bg-[#22355E] text-white disabled:opacity-40">Next</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
 }
+

@@ -86,6 +86,7 @@ enrollmentSchema.index({ userId: 1, courseId: 1 }, { unique: true });
 enrollmentSchema.index({ enrollmentId: 1 }, { unique: true, sparse: true });
 // Serves the teacher portal's "who is in MY batch" query.
 enrollmentSchema.index({ courseId: 1, batchId: 1, status: 1 });
+enrollmentSchema.index({ courseId: 1, status: 1, userId: 1 });
 
 /** Business identity is immutable: once issued it is quoted externally and must never be rewritten. */
 enrollmentSchema.pre('save', function guardEnrollmentId(next) {
@@ -96,3 +97,4 @@ enrollmentSchema.pre('save', function guardEnrollmentId(next) {
 });
 
 export const Enrollment = mongoose.model('Enrollment', enrollmentSchema);
+

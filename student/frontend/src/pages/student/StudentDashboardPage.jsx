@@ -91,7 +91,19 @@ export default function StudentDashboardPage() {
           <button type="button" onClick={() => navigate('/student/parambh/awakening')} className="w-full text-left rounded-2xl bg-[#182d48] text-white border border-[#C99A2E] p-5">
             <span className="block text-xs font-bold tracking-wide text-[#E8BE66]">PRARAMBH · MODULE 0</span>
             <span className="block text-xl font-bold mt-1">The Awakening Quest</span>
-            <span className="block text-sm mt-1">Explore 40 challenges · Play or resume your adventure</span>
+            <span className="block text-sm mt-1">Weekly assessment · 40 challenges · 100 XP</span>
+            {student?.awakening?.latest && (
+              <span className="block text-sm mt-3 text-[#E8BE66]">
+                Latest accuracy: {student.awakening.latest.percent}% · {student.awakening.completedWeeks} completed weeks
+                {student.awakening.changeFromPrevious!==null && ' · '+(student.awakening.changeFromPrevious>0?'+':'')+student.awakening.changeFromPrevious+' percentage points vs previous'}
+              </span>
+            )}
+            {student?.awakening?.skills && <span className="flex flex-wrap gap-2 mt-3">
+              {student.awakening.skills.map(skill=><span key={skill.id} className="rounded-lg bg-[#263b54] px-3 py-2 text-xs">
+                <span className="block font-semibold">{skill.skill}</span>
+                <span className="block text-[#E8BE66]">{skill.percent}%{skill.changeFromPrevious!==null?' · '+(skill.changeFromPrevious>0?'+':'')+skill.changeFromPrevious+' pp':''}</span>
+              </span>)}
+            </span>}
           </button>
         )}
         <ContinueCard />
@@ -122,4 +134,5 @@ export default function StudentDashboardPage() {
     </div>
   );
 }
+
 

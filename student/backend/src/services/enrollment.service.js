@@ -80,6 +80,16 @@ async function issueEnrollmentNumber(userId) {
   }
 }
 
+// A student may buy while their authenticated socket is already connected.
+// Join the new course room only after the authoritative active row exists.
+async function announceEnrollment(enrollment){
+  if(enrollment?.status!=='active')return;
+  try{
+    const { getIO, emitLeaderboardUpdated }=await import('../sockets/index.js');
+    getIO()?.in('user:'+enrollment.userId).socketsJoin('course:'+enrollment.courseId);
+    emitLeaderboardUpdated(enrollment.courseId,'thisWeek',[]);
+  }catch{ /* optional transport, never block enrollment */ }
+}
 export async function createEnrollment({ userId, courseId, orderId = null, course }) {
   // The one gate every enrolment passes through, whatever created it - a paid
   // order, a coupon, or anything added later. Putting it here rather than at
@@ -116,6 +126,7 @@ export async function createEnrollment({ userId, courseId, orderId = null, cours
     // changes nothing if an earlier attempt delivered it and finishes the job if
     // one did not.
     await syncStudentToPortals(userId, { reason: 'enrollment.confirmed', retryPlacement: false });
+    await announceEnrollment(existing);
     return existing;
   }
 
@@ -148,6 +159,7 @@ export async function createEnrollment({ userId, courseId, orderId = null, cours
     if (!winner) throw err;
     await issueEnrollmentNumber(userId);
     await syncStudentToPortals(userId, { reason: 'enrollment.confirmed', retryPlacement: false });
+    await announceEnrollment(winner);
     return winner;
   }
 
@@ -173,5 +185,7 @@ export async function createEnrollment({ userId, courseId, orderId = null, cours
     link: '/student/dashboard',
   });
 
+  await announceEnrollment(enrollment);
   return enrollment;
 }
+

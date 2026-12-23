@@ -20,13 +20,14 @@ export default function AwakeningQuestPage(){
    if(type==='answer'&&choice===null)return;
    setBusy(true);setError('');
    try{
-     const r=await apiClient.post(path,{revision:state.revision,questionId:state.question.id,type,choice});
+     const r=await apiClient.post(path,{weekStart:state.weekStart,revision:state.revision,questionId:state.question.id,type,choice});
      setState(r.data);setChoice(null);
      if(r.data.completedAt) Promise.resolve(refreshData()).catch(()=>{});
    }catch(e){setError(e.message+' Reload progress if needed.');}
    finally{setBusy(false);}
  };
  const q=state?.question, summary=state?.summary;
+ const progress=state?.improvement;
  const realm=state?.realms.find(r=>r.id===q?.domain);
  return <main className="min-h-screen bg-[#0c1627] text-[#eef2fa] p-3 sm:p-6">
  <div className="max-w-6xl mx-auto space-y-5">
@@ -34,13 +35,17 @@ export default function AwakeningQuestPage(){
    <section className="border border-[#75623c] rounded-3xl p-5 sm:p-9 relative overflow-hidden bg-gradient-to-br from-[#172b42] via-[#263e51] to-[#0f1a2c]">
     <div className="relative z-10 max-w-3xl"><p className="font-bold text-[#f3cf83] text-xs tracking-widest">NALANDA NEXUS · PRARAMBH · MODULE 0</p>
     <h1 className="text-4xl sm:text-6xl font-serif font-bold leading-tight mt-3">The Awakening <span className="text-[#f0cc7d]">Quest</span></h1>
-    <p className="text-slate-200 mt-3 max-w-xl">Six realms. Forty challenges. Explore your strengths and earn your Pioneer badge. No pass or fail.</p>
-    <div className="flex flex-wrap gap-3 mt-4 text-sm text-[#ecd297]"><span>◈ 40 challenges</span><span>✦ 100 LMS completion XP</span><span>♜ 7 badges</span></div></div>
+    <p className="text-slate-200 mt-3 max-w-xl">Six realms. Forty challenges each week. Practise and compare your first-attempt accuracy over time. No pass or fail.</p>
+    <div className="flex flex-wrap gap-3 mt-4 text-sm text-[#ecd297]"><span>◈ 40 challenges</span><span>✦ 100 LMS XP each week</span><span>♜ 7 badges</span></div></div>
     <motion.span aria-hidden="true" animate={reduced?{}:{y:[0,-8,0]}} transition={{repeat:Infinity,duration:3}} className="hidden sm:block absolute right-8 bottom-4 text-7xl opacity-80">🏯</motion.span>
    </section>
    {error&&<div role="alert" className="rounded-xl border border-red-400 bg-[#4b2732] p-4"><p>{error}</p><button className={secondary+' mt-3'} disabled={busy} onClick={load}>Reload saved progress</button></div>}
    {!state&&!error&&<p role="status">Loading your adventure…</p>}
    {state&&<>
+      <div className="flex flex-wrap justify-between items-center gap-3 rounded-xl border border-[#435775] bg-[#16263d] p-4">
+        <div><p className="text-xs text-[#ecd297] font-semibold">WEEK OF {state.weekStart}</p><p className="font-bold">{summary.complete?'This week is complete':'This week’s assessment is open'}</p><p className="text-sm text-slate-300">Next assessment: {new Date(state.nextAvailableAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})} IST</p></div>
+        <button className={secondary} disabled={busy} onClick={load}>Refresh status</button>
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
         {state.realms.map(r=><div key={r.id} className={'rounded-xl border p-3 bg-[#16263d] '+(realm?.id===r.id?'border-[#e2bb70]':'border-[#354965]')}><span className="text-2xl">{r.done===r.count?'🏅':r.icon}</span><p className="font-bold text-sm mt-1">{r.name}</p><p className="text-xs text-slate-300">{r.done}/{r.count} challenges</p><div className="h-1.5 bg-[#34465e] rounded-full mt-2 overflow-hidden"><div style={{width:(r.done/r.count*100)+'%',background:r.color}} className="h-full transition-all"/></div></div>)}
       </div>
@@ -58,7 +63,18 @@ export default function AwakeningQuestPage(){
          <button className={gold+' ml-auto'} disabled={busy||choice===null} onClick={()=>action('answer')}>{busy?'Saving…':q.retry?'Try again':q.tier===0?'Save preference':'Confirm answer'}</button>
         </div>
       </motion.section>}
-      {summary.complete&&<section className="rounded-2xl border border-[#b38e48] bg-[#253c3e] p-6 text-center"><div className="text-6xl">🏆</div><h2 className="text-3xl font-bold mt-2">Prarambh Pioneer</h2><p className="mt-2">All 40 challenges completed! 100 LMS XP earned. Continue to your course, regardless of your score.</p><Link className={gold+' inline-block mt-4'} to="/student/parambh">Continue PRARAMBH</Link></section>}
+      {summary.complete&&<section className="rounded-2xl border border-[#b38e48] bg-[#253c3e] p-6 text-center"><div className="text-6xl">🏆</div><h2 className="text-3xl font-bold mt-2">Prarambh Pioneer</h2><p className="mt-2">All 40 challenges completed this week! 100 LMS XP earned once. Your result has been saved. Come back next week for another assessment.</p><Link className={gold+' inline-block mt-4'} to="/student/parambh">Continue PRARAMBH</Link></section>}
+      {progress&&<section className="rounded-2xl border border-[#435775] bg-[#16263d] p-5 sm:p-7">
+        <h2 className="text-xl font-bold">Weekly improvement</h2><p className="text-sm text-slate-300 mt-1">{progress.completedWeeks} completed week{progress.completedWeeks===1?'':'s'} · First-attempt accuracy</p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
+          <div className="bg-[#22344e] rounded-xl p-3"><p className="text-xs text-slate-300">Latest</p><b className="text-2xl">{progress.latest.percent}%</b></div>
+          <div className="bg-[#22344e] rounded-xl p-3"><p className="text-xs text-slate-300">Since last attempt</p><b className="text-2xl">{progress.changeFromPrevious===null?'—':(progress.changeFromPrevious>0?'+':'')+progress.changeFromPrevious+' pp'}</b></div>
+          <div className="bg-[#22344e] rounded-xl p-3"><p className="text-xs text-slate-300">Since baseline</p><b className="text-2xl">{progress.changeFromBaseline>0?'+':''}{progress.changeFromBaseline} pp</b></div>
+        </div>
+        <div className="mt-5 space-y-3">{progress.skills.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-2"><span>{r.skill}</span><span className="font-semibold">{r.percent}% · {r.changeFromPrevious===null?'First result':(r.changeFromPrevious>0?'+':'')+r.changeFromPrevious+' pp vs prior'}</span></div>)}</div>
+        <div className="overflow-x-auto mt-5"><table className="w-full text-sm text-left"><thead><tr><th className="py-2">Week beginning</th><th>First-attempt accuracy</th></tr></thead><tbody>{state.history.map(h=><tr key={h.weekStart} className="border-t border-[#435775]"><td className="py-3">{h.weekStart}</td><td><div className="flex items-center gap-2"><div className="w-24 sm:w-40 h-2 rounded bg-[#34465e] overflow-hidden"><div className="h-full bg-[#74c9b3]" style={{width:h.percent+'%'}}/></div><span>{h.correct}/{h.total} · {h.percent}%</span></div></td></tr>)}</tbody></table></div>
+        <p className="text-xs text-slate-300 mt-3">pp = percentage points. Repeated questions can improve through familiarity; results indicate practice progress, not a validated measure of intelligence.</p>
+      </section>}
       {state.count>0&&<section className="p-5 sm:p-7 rounded-2xl bg-[#16263d] border border-[#435775]"><h2 className="text-xl font-bold">Your discovery profile</h2><p className="text-slate-300 text-sm mt-2">First-attempt accuracy in the questions completed, not a measure of intelligence. Game skill XP is separate from LMS completion XP.</p>
        <div className="space-y-4 mt-4">{summary.scores.map(r=><div key={r.id}><div className="flex justify-between text-sm"><span>{r.skill}</span><b>{r.answered?r.correct+'/'+r.answered:'Not started'}</b></div><div className="h-2 bg-[#33445b] rounded-full overflow-hidden mt-1"><div style={{width:(r.percent||0)+'%'}} className="h-full bg-[#74c9b3]"/></div><p className="text-xs text-slate-300 mt-1">{r.answered}/{r.total} completed · {r.hints} hints · {r.retries} retries</p></div>)}</div>
        <div className="flex flex-wrap gap-2 mt-5">{summary.badges.map(b=><span key={b} className="rounded-lg border border-[#92784c] px-3 py-2 bg-[#3a3433] text-[#f7d88d] text-sm">🏅 {b}</span>)}</div>
@@ -67,3 +83,4 @@ export default function AwakeningQuestPage(){
     </>}
  </div></main>;
 }
+

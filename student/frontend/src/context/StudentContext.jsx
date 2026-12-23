@@ -54,6 +54,7 @@ function mapToStudentViewModel(user, profile, course) {
       lastActiveDate: profile.streak?.lastActiveDate || null,
     },
     points: profile.xp || 0,
+    awakening: profile.awakening || null,
     level: profile.level || 1,
     topicsCompleted: profile.stats?.lessonsCompleted || 0,
     totalTopics: course?.totalLessons || 0,
@@ -264,18 +265,30 @@ export function StudentProvider({ children }) {
       setTimeout(() => setActiveNotification(null), 4000);
     };
 
+    // Coalesce bursts of points events. Jitter avoids a whole cohort
+    // refetching at the exact same instant after a shared lesson.
+    let leaderboardTimer=null;
     const handleLeaderboardUpdated = () => {
-      setLeaderboardVersion((v) => v + 1);
+      if(leaderboardTimer!==null)return;
+      leaderboardTimer=setTimeout(()=>{
+        leaderboardTimer=null;
+        setLeaderboardVersion(v=>v+1);
+      },500+Math.random()*1000);
     };
 
     socket.on('notification.created', handleNotificationCreated);
     socket.on('leaderboard.updated', handleLeaderboardUpdated);
+    socket.on('connect', handleLeaderboardUpdated);
+    socket.on('xp.updated', loadDashboard);
 
     return () => {
       socket.off('notification.created', handleNotificationCreated);
       socket.off('leaderboard.updated', handleLeaderboardUpdated);
+      socket.off('connect', handleLeaderboardUpdated);
+      socket.off('xp.updated', loadDashboard);
+      if(leaderboardTimer!==null)clearTimeout(leaderboardTimer);
     };
-  }, [isAuthenticated, userId]);
+  }, [isAuthenticated, userId, loadDashboard]);
 
   useEffect(() => disconnectSocket, []);
 
@@ -438,3 +451,4 @@ export function useStudent() {
   }
   return context;
 }
+
